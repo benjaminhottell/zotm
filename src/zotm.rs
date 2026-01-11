@@ -27,6 +27,8 @@ impl<T> Zotm<T> {
 
     /// Returns `true` if this is a [`Zotm::One`] value and the contained value matches a given
     /// predicate function.
+    ///
+    /// Analogous to [`std::option::Option::is_some_and`]
     pub fn is_one_and<F: FnOnce(T) -> bool>(self, f: F) -> bool {
         match self {
             Zotm::One(x) => f(x),
@@ -48,36 +50,6 @@ impl<T> Zotm<T> {
         match self {
             Zotm::One(x) => Some(x),
             _ => None,
-        }
-    }
-
-    /// Get the contained value, or a given value, or [`None`].
-    ///
-    /// If this value is [`Zotm::Zero`], returns `Some(given)`
-    ///
-    /// If this value is [`Zotm::One`], returns the contained value wrapped in [`Some`].
-    ///
-    /// If this value is [`Zotm::TooMany`], returns [`None`].
-    pub fn one_or(self, given: T) -> Option<T> {
-        match self {
-            Zotm::Zero => Some(given),
-            Zotm::One(x) => Some(x),
-            Zotm::TooMany => None,
-        }
-    }
-
-    /// Get the contained value, or evaluate a closure, or [`None`].
-    ///
-    /// If this value is [`Zotm::Zero`], calls the given closure and wraps the result in [`Some`].
-    ///
-    /// If this value is [`Zotm::One`], returns the contained value wrapped in [`Some`].
-    ///
-    /// If this value is [`Zotm::TooMany`], returns [`None`].
-    pub fn one_or_else<F: FnOnce() -> T>(self, f: F) -> Option<T> {
-        match self {
-            Zotm::Zero => Some(f()),
-            Zotm::One(x) => Some(x),
-            Zotm::TooMany => None,
         }
     }
 
@@ -118,11 +90,13 @@ impl<T> Zotm<T> {
         }
     }
 
-    /// Map from `Zotm<T>` to `Zotm<U>` by using a mapping function.
+    /// Convert from `Zotm<T>` to `Zotm<U>` by using a mapping function.
     ///
     /// If this value is [`Zotm::One`], the given function is called on the contained value.
     ///
     /// If this value is [`Zotm::Zero`] or [`Zotm::TooMany`], nothing happens.
+    ///
+    /// Analogous to [`std::option::Option::map`]
     pub fn map_one<U, F: FnOnce(T) -> U>(self, op: F) -> Zotm<U> {
         match self {
             Zotm::Zero => Zotm::Zero,
@@ -138,6 +112,8 @@ impl<T> Zotm<T> {
     /// If this value is [`Zotm::Zero`] or [`Zotm::TooMany`], nothing happens.
     ///
     /// Returns this object.
+    ///
+    /// Analogous to [`std::option::Option::inspect`]
     pub fn inspect_one<F: FnOnce(&T)>(self, op: F) -> Zotm<T> {
         if let Zotm::One(ref x) = self {
             op(x);
@@ -160,6 +136,23 @@ impl<T> Zotm<T> {
             Zotm::Zero => Zotm::Zero,
             Zotm::One(x) => Zotm::One(x),
             Zotm::TooMany => Zotm::TooMany,
+        }
+    }
+
+    /// Get the contained value, or a default value, or [`None`].
+    ///
+    /// If this value is [`Zotm::Zero`] or [`Zotm::TooMany`], returns `Some(T::default())`
+    ///
+    /// If this value is [`Zotm::One`], returns the contained value wrapped in [`Some`].
+    ///
+    /// Analogous to [`std::option::Option::unwrap_or_default`].
+    pub fn one_or_default(self) -> T
+    where
+        T: Default,
+    {
+        match self {
+            Zotm::One(x) => x,
+            _ => <T as Default>::default(),
         }
     }
 
@@ -283,47 +276,4 @@ impl<T> Zotm<Option<T>> {
             Zotm::TooMany => Zotm::TooMany,
         }
     }
-}
-
-impl<T: Default> Zotm<T> {
-
-    /// Get the contained value, or a default value, or [`None`].
-    ///
-    /// If this value is [`Zotm::Zero`], returns `Some(T::default())`
-    ///
-    /// If this value is [`Zotm::One`], returns the contained value wrapped in [`Some`].
-    ///
-    /// If this value is [`Zotm::TooMany`], returns `None`.
-    pub fn one_or_default(self) -> Option<T> {
-        match self {
-            Zotm::Zero => Some(T::default()),
-            Zotm::One(x) => Some(x),
-            Zotm::TooMany => None,
-        }
-    }
-
-    /// Analogous to [`Self::unwrap_one_or_default`] but with a custom panic message.
-    pub fn expect_one_or_default(self, msg: &str) -> T {
-        match self {
-            Zotm::Zero => T::default(),
-            Zotm::One(x) => x,
-            Zotm::TooMany => panic!("{msg}"),
-        }
-    }
-
-    /// Convert from `Zotm<T>` to `T`.
-    ///
-    /// If this value is [`Zotm::Zero`], returns `Some(T::default())`
-    ///
-    /// If this value is [`Zotm::One`], returns the contained value.
-    ///
-    /// If this value is [`Zotm::TooMany`], panics.
-    pub fn unwrap_one_or_default(self) -> T {
-        match self {
-            Zotm::Zero => T::default(),
-            Zotm::One(x) => x,
-            Zotm::TooMany => panic!("called `Zotm::unwrap_one_or_default()` on a `Zotm::TooMany` value"),
-        }
-    }
-
 }

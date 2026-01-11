@@ -142,11 +142,17 @@
 //!
 //! ## From default
 //!
+//! A [`Default`] implementation is provided that always returns [`Zotm::Zero`]. This is to provide
+//! symmetry with [`Option`].
+//!
 //! ```
 //! use zotm::Zotm;
 //!
 //! let x = Zotm::<u32>::default();
 //! assert_eq!(Zotm::Zero, x);
+//!
+//! let y = Option::<u32>::default();
+//! assert_eq!(None, y);
 //! ```
 //!
 //!
